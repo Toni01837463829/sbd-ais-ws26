@@ -1,1 +1,40 @@
-# todo
+services:
+  orderdb:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: order
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: docker
+      PGPORT: 5555
+    ports:
+      - "5555:5555"
+    volumes:
+      - orderdb-data:/var/lib/postgresql
+    networks:
+      - order-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docker -d order"]
+      interval: 5s
+      retries: 10
+
+  ordersystem:
+    build: .
+    environment:
+      POSTGRES_DB: order
+      POSTGRES_USER: docker
+      POSTGRES_PASSWORD: docker
+      PGPORT: 5555
+      DB_HOST: orderdb
+    ports:
+      - "3000:3000"
+    networks:
+      - order-network
+    depends_on:
+      orderdb:
+        condition: service_healthy
+
+networks:
+  order-network:
+
+volumes:
+  orderdb-data:
